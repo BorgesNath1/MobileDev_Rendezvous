@@ -68,6 +68,14 @@ fun RegisterPage(modifier: Modifier = Modifier) {
     var repeatpassword by rememberSaveable { mutableStateOf("") }
     var aceitouTermos by rememberSaveable { mutableStateOf(true) }
     val activity = LocalActivity.current as Activity
+    val motivoBloqueio = when {
+        nome.isBlank() -> "Preencha seu nome"
+        email.isBlank() -> "Preencha seu e-mail"
+        password.length < 8 -> "A senha precisa ter pelo menos 8 caracteres"
+        password != repeatpassword -> "As senhas não são iguais"
+        !aceitouTermos -> "Aceite os Termos de Uso para continuar"
+        else -> null
+    }
 
     Column(
         modifier = modifier.padding(24.dp).fillMaxSize(),
@@ -157,14 +165,23 @@ fun RegisterPage(modifier: Modifier = Modifier) {
                             FBDatabase().register(Usuario(id = "", nome = nome.trim(), email = email.trim(), contatos = emptyList()).toFBUsuario())
                             Toast.makeText(activity, "Cadastro realizado com sucesso!", Toast.LENGTH_LONG).show()
                         } else {
-                            Toast.makeText(activity, "Cadastro FALHOU! " + (task.exception?.localizedMessage ?: ""), Toast.LENGTH_LONG).show()
+                            Toast.makeText(activity, mensagemDeErroAuth(task.exception, "Não foi possível criar a conta. Tente de novo"), Toast.LENGTH_LONG).show()
                         }
                     }
             },
-            enabled = nome.isNotEmpty() && email.isNotEmpty() && password.length >= 8 && password == repeatpassword && aceitouTermos,
+            enabled = motivoBloqueio == null,
             modifier = Modifier.fillMaxWidth(0.9f)
         ) {
             Text("Criar Conta")
+        }
+        // Diz o que falta para o botão liberar (um motivo por vez, na ordem dos campos)
+        if (motivoBloqueio != null) {
+            Text(
+                text = motivoBloqueio,
+                fontSize = 12.sp,
+                color = TextGray,
+                modifier = Modifier.padding(top = 8.dp).fillMaxWidth(0.9f)
+            )
         }
 
         Row(

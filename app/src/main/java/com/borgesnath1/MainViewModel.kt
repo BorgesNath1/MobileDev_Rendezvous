@@ -142,8 +142,8 @@ class MainViewModel(private val db: FBDatabase, private val lembretes: Lembretes
         db.convidarAmigo(evento, amigo, onResult)
     }
 
-    fun atualizarPerfil(nome: String, sobre: String) {
-        db.atualizarPerfil(nome, sobre)
+    fun atualizarPerfil(nome: String, sobre: String, onResult: (Boolean, String) -> Unit = { _, _ -> }) {
+        db.atualizarPerfil(nome, sobre, onResult)
     }
 
     // Só o dono apaga; para convidados não faz nada

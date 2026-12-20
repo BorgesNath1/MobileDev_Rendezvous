@@ -116,7 +116,7 @@ fun LoginPage( modifier: Modifier = Modifier) {
                             if (task.isSuccessful) {
                                 Toast.makeText(activity, "Login OK!", Toast.LENGTH_LONG).show()
                             } else {
-                                Toast.makeText(activity, "Login FALHOU! " + (task.exception?.localizedMessage ?: ""), Toast.LENGTH_LONG).show()
+                                Toast.makeText(activity, mensagemDeErroAuth(task.exception, "Não foi possível entrar. Tente de novo"), Toast.LENGTH_LONG).show()
                             }
                         }
                 },
