@@ -4,6 +4,10 @@
 
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Localização ao vivo com o app em segundo plano (serviço em primeiro plano) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:name=".RendezvousApp"
@@ -54,6 +58,10 @@
             android:label="@string/title_activity_register"
             android:theme="@style/Theme.Rendezvous"
             android:windowSoftInputMode="adjustResize" />
+        <service
+            android:name=".localizacao.LocalizacaoService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
     </application>
 
 </manifest>
