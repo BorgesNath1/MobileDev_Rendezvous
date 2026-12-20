@@ -9,6 +9,7 @@ import com.borgesnath1.db.fb.FBDatabase
 import com.borgesnath1.db.fb.FBLocalizacoes
 import com.borgesnath1.db.fb.toFBEvento
 import com.borgesnath1.enums.Status
+import com.borgesnath1.lembretes.Lembretes
 import com.borgesnath1.model.Convidado
 import com.borgesnath1.model.Evento
 import com.borgesnath1.model.LocalizacaoMembro
@@ -17,7 +18,7 @@ import com.google.android.gms.maps.model.LatLng
 import com.google.firebase.firestore.ListenerRegistration
 import java.time.LocalDateTime
 
-class MainViewModel(private val db: FBDatabase) : ViewModel(), FBDatabase.Listener {
+class MainViewModel(private val db: FBDatabase, private val lembretes: Lembretes) : ViewModel(), FBDatabase.Listener {
     // Usuário logado, carregado do Firestore (users/{uid})
     private val _user = mutableStateOf<Usuario?>(null)
 
@@ -65,6 +66,8 @@ class MainViewModel(private val db: FBDatabase) : ViewModel(), FBDatabase.Listen
 
     override fun onUserLoaded(user: Usuario) {
         _user.value = user
+        // Encontros podem chegar antes do perfil; reagenda sabendo quem é o usuário
+        _eventos.values.forEach { lembretes.agendar(it, user.id) }
     }
 
     override fun onUserSignOut() {
@@ -72,18 +75,23 @@ class MainViewModel(private val db: FBDatabase) : ViewModel(), FBDatabase.Listen
         _eventos.clear()
         _eventoSelecionadoId.value = null
         ouvirLocalizacoes(null)
+        lembretes.cancelarTodos()
     }
 
+    // A cada encontro que chega ou muda, (re)agenda o lembrete e o fim do compartilhamento
     override fun onEventoAdded(evento: Evento) {
         _eventos[evento.id] = evento
+        lembretes.agendar(evento, user?.id)
     }
 
     override fun onEventoUpdated(evento: Evento) {
         _eventos[evento.id] = evento
+        lembretes.agendar(evento, user?.id)
     }
 
     override fun onEventoRemoved(evento: Evento) {
         _eventos.remove(evento.id)
+        lembretes.cancelar(evento.id)
     }
 
     fun atualizarPerfil(nome: String, sobre: String) {
@@ -131,11 +139,11 @@ class MainViewModel(private val db: FBDatabase) : ViewModel(), FBDatabase.Listen
     }
 }
 
-class MainViewModelFactory(private val db : FBDatabase) : ViewModelProvider.Factory {
+class MainViewModelFactory(private val db : FBDatabase, private val lembretes: Lembretes) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(MainViewModel::class.java)) {
             @Suppress("UNCHECKED_CAST")
-            return MainViewModel(db) as T
+            return MainViewModel(db, lembretes) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")
     }
