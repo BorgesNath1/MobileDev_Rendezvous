@@ -96,6 +96,30 @@ class FBDatabase {
             .addOnFailureListener { Log.w(TAG, "Erro ao atualizar índice de e-mail", it) }
     }
 
+    // Entrar pelo link rendezvous://cafe/{id}. Quem ainda não é membro não consegue ler o
+    // encontro, então o get() falhar significa "ainda não estou nele": aí a pessoa se adiciona
+    // como AGUARDANDO (as regras só permitem incluir a si mesma).
+    fun entrarPorLink(eventoId: String, nome: String, onResult: (Boolean, String) -> Unit) {
+        val uid = auth.currentUser?.uid ?: throw RuntimeException("User not logged in!")
+        val ref = db.collection("eventos").document(eventoId)
+        ref.get()
+            .addOnSuccessListener { doc ->
+                if (doc.exists()) onResult(true, "Você já está nesse encontro")
+                else onResult(false, "Convite inválido")
+            }
+            .addOnFailureListener {
+                ref.update(
+                    "membrosUids", FieldValue.arrayUnion(uid),
+                    "convidados.$uid", mapOf("nome" to nome, "status" to Status.AGUARDANDO.name)
+                ).addOnSuccessListener {
+                    onResult(true, "Você entrou no encontro!")
+                }.addOnFailureListener { ex ->
+                    Log.w(TAG, "Erro ao entrar pelo link", ex)
+                    onResult(false, "Convite inválido ou expirado")
+                }
+            }
+    }
+
     // Dono convida alguém pelo e-mail: acha o uid no índice e adiciona ao encontro
     // como AGUARDANDO. O resultado (mensagem para o usuário) volta pelo callback.
     fun convidarPorEmail(evento: Evento, email: String, onResult: (Boolean, String) -> Unit) {

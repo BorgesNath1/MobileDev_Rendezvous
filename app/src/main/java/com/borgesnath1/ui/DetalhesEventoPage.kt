@@ -1,6 +1,9 @@
 package com.borgesnath1.ui
 
 import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.pm.PackageManager
 import android.widget.Toast
 import androidx.activity.compose.LocalActivity
@@ -337,13 +340,16 @@ fun DetalhesEventoPage(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "rendezvous.app/cafe/${evento.id}",
+                        text = "rendezvous://cafe/${evento.id}",
                         fontSize = 12.sp,
                         color = TextGray,
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedButton(
                         onClick = {
+                            val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            clipboard.setPrimaryClip(
+                                ClipData.newPlainText("Convite Rendezvous", "rendezvous://cafe/${evento.id}"))
                             Toast.makeText(
                                 activity,
                                 "Link copiado!",

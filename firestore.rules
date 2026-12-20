@@ -40,6 +40,12 @@ service cloud.firestore {
         || (request.auth.uid in resource.data.membrosUids
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['convidados', 'status'])
           && request.resource.data.convidados.diff(resource.data.convidados).affectedKeys().hasOnly([request.auth.uid]))
+        // Link de convite: quem não é membro só pode se incluir, como AGUARDANDO
+        || (!(request.auth.uid in resource.data.membrosUids)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['membrosUids', 'convidados'])
+          && request.resource.data.membrosUids == resource.data.membrosUids.concat([request.auth.uid])
+          && request.resource.data.convidados.diff(resource.data.convidados).affectedKeys().hasOnly([request.auth.uid])
+          && request.resource.data.convidados[request.auth.uid].status == 'AGUARDANDO')
       );
 
       allow delete: if logado() && resource.data.donoUid == request.auth.uid;

@@ -1,6 +1,9 @@
 package com.borgesnath1
 
+import android.content.Context
+import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -9,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -16,14 +21,46 @@ import com.borgesnath1.db.fb.FBDatabase
 import com.borgesnath1.ui.nav.BottomNavBar
 import com.borgesnath1.ui.nav.BottomNavItem
 import com.borgesnath1.ui.nav.MainNavHost
+import com.borgesnath1.ui.nav.Route
 import com.borgesnath1.ui.theme.RendezvousTheme
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 
 @OptIn(ExperimentalMaterial3Api::class)
 class MainActivity : ComponentActivity() {
+    // Id do encontro vindo de um link de convite, esperando o usuário estar carregado.
+    // Fica salvo nas preferências porque, se ninguém estiver logado, o app passa pelo
+    // login e a MainActivity é recriada.
+    private val convitePendente = mutableStateOf<String?>(null)
+
+    private fun guardarConvite(intent: Intent?) {
+        val eventoId = intent?.data?.takeIf { it.scheme == "rendezvous" && it.host == "cafe" }
+            ?.pathSegments?.firstOrNull() ?: return
+        getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString(KEY_CONVITE, eventoId).apply()
+        intent.data = null
+    }
+
+    private fun carregarConvite() {
+        convitePendente.value = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(KEY_CONVITE, null)
+    }
+
+    private fun limparConvite() {
+        getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY_CONVITE).apply()
+        convitePendente.value = null
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        guardarConvite(intent)
+        carregarConvite()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        guardarConvite(intent)
+        carregarConvite()
         enableEdgeToEdge()
         setContent {
             val navController = rememberNavController()
@@ -32,6 +69,17 @@ class MainActivity : ComponentActivity() {
             val viewModel: MainViewModel = viewModel(
                 factory = MainViewModelFactory(fbDB)
             )
+
+            val eventoConvite = convitePendente.value
+            val usuarioCarregado = viewModel.user != null
+            LaunchedEffect(eventoConvite, usuarioCarregado) {
+                if (eventoConvite == null || !usuarioCarregado) return@LaunchedEffect
+                limparConvite()
+                viewModel.entrarPorLink(eventoConvite) { ok, mensagem ->
+                    Toast.makeText(this@MainActivity, mensagem, Toast.LENGTH_LONG).show()
+                    if (ok) navController.navigate(Route.DetalhesEvento) { launchSingleTop = true }
+                }
+            }
 
             RendezvousTheme {
                 Scaffold(
@@ -52,5 +100,10 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    companion object {
+        private const val PREFS = "rendezvous"
+        private const val KEY_CONVITE = "convite_pendente"
     }
 }

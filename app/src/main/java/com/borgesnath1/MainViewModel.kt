@@ -86,6 +86,15 @@ class MainViewModel(private val db: FBDatabase) : ViewModel(), FBDatabase.Listen
         db.atualizarStatus(evento, novoStatus)
     }
 
+    // Link de convite: entra no encontro e já deixa ele selecionado para abrir os detalhes
+    fun entrarPorLink(eventoId: String, onResult: (Boolean, String) -> Unit) {
+        val nome = user?.nome ?: ""
+        db.entrarPorLink(eventoId, nome) { ok, mensagem ->
+            if (ok) _eventoSelecionadoId.value = eventoId
+            onResult(ok, mensagem)
+        }
+    }
+
     fun adicionarConvidado(evento: Evento, email: String, onResult: (Boolean, String) -> Unit = { _, _ -> }) {
         db.convidarPorEmail(evento, email, onResult)
     }
