@@ -44,7 +44,8 @@ class FBEvento {
             localizacao = latlng,
             status = status.toStatus(),
             proprietario = Usuario(id = donoUid ?: "", nome = donoNome ?: "", contatos = emptyList()),
-            convidados = convidados.map { (uid, convidado) ->
+            // O dono não é convidado do próprio encontro (encontros antigos o gravaram no mapa)
+            convidados = convidados.filterKeys { it != donoUid }.map { (uid, convidado) ->
                 Convidado(
                     usuario = Usuario(id = uid, nome = convidado.nome ?: "", contatos = emptyList()),
                     status = convidado.status.toStatus()
@@ -64,7 +65,8 @@ fun Evento.toFBEvento() : FBEvento {
     fbEvento.status = (this.status ?: Status.AGUARDANDO).name
     fbEvento.donoUid = this.proprietario?.id
     fbEvento.donoNome = this.proprietario?.nome
-    val convidados = this.convidados ?: emptyList()
+    // O dono fica fora do mapa: senão aparece na lista de convidados e conta na confirmação automática
+    val convidados = (this.convidados ?: emptyList()).filter { it.usuario.id != this.proprietario?.id }
     fbEvento.convidados = convidados.associate { convidado ->
         val fbConvidado = FBConvidado()
         fbConvidado.nome = convidado.usuario.nome
