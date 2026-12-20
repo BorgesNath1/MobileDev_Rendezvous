@@ -295,7 +295,7 @@ fun DetalhesEventoPage(
                     color = TextWhite
                 )
                 Text(
-                    text = "CHAMAR POR E-MAIL OU NOME",
+                    text = "CHAMAR POR E-MAIL",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     color = GoldPrimary
@@ -310,12 +310,10 @@ fun DetalhesEventoPage(
                 )
                 Button(
                     onClick = {
-                        viewModel.adicionarConvidado(evento, emailConvidado)
-                        Toast.makeText(
-                            activity,
-                            "Convite enviado para $emailConvidado!",
-                            Toast.LENGTH_SHORT).show()
-                        emailConvidado = ""
+                        viewModel.adicionarConvidado(evento, emailConvidado) { ok, mensagem ->
+                            Toast.makeText(activity, mensagem, Toast.LENGTH_SHORT).show()
+                            if (ok) emailConvidado = ""
+                        }
                     },
                     enabled = emailConvidado.isNotBlank(),
                     modifier = Modifier.fillMaxWidth()

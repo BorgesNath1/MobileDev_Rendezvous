@@ -11,6 +11,17 @@ service cloud.firestore {
       allow read, write: if logado() && request.auth.uid == userId;
     }
 
+    // Índice de e-mail: qualquer logado consulta um e-mail específico (get, sem listar);
+    // cada um só grava o próprio e-mail apontando para o próprio uid
+    match /emails/{email} {
+      allow get: if logado();
+      allow create, update: if logado()
+        && request.auth.token.email != null
+        && email == request.auth.token.email.lower()
+        && request.resource.data.uid == request.auth.uid;
+      allow delete: if logado() && resource.data.uid == request.auth.uid;
+    }
+
     // Encontros: só quem está em membrosUids (dono + convidados) enxerga
     match /eventos/{eventoId} {
       allow read: if logado() && request.auth.uid in resource.data.membrosUids;

@@ -8,6 +8,7 @@ import com.google.android.gms.maps.model.LatLng
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.DocumentChange
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.firestore
 
@@ -44,6 +45,8 @@ class FBDatabase {
                 .addSnapshotListener { snapshot, ex ->
                     if (ex != null) return@addSnapshotListener
                     snapshot?.toObject(FBUsuario::class.java)?.let { fbUsuario ->
+                        // Mantém o índice de e-mail em dia (inclusive para contas antigas)
+                        atualizarIndiceEmail(uid, fbUsuario.nome)
                         listener?.onUserLoaded(fbUsuario.toUsuario(uid))
                     }
                 }
@@ -82,6 +85,56 @@ class FBDatabase {
         if (auth.currentUser == null) throw RuntimeException("User not logged in!")
         val uid = auth.currentUser!!.uid
         db.collection("users").document(uid).update("nome", nome, "sobre", sobre)
+    }
+
+    // emails/{email} -> { uid, nome }: permite achar alguém pelo e-mail sem abrir
+    // a leitura de users/ para todo mundo
+    private fun atualizarIndiceEmail(uid: String, nome: String?) {
+        val email = auth.currentUser?.email?.trim()?.lowercase() ?: return
+        db.collection("emails").document(email)
+            .set(FBEmail(uid = uid, nome = nome))
+            .addOnFailureListener { Log.w(TAG, "Erro ao atualizar índice de e-mail", it) }
+    }
+
+    // Dono convida alguém pelo e-mail: acha o uid no índice e adiciona ao encontro
+    // como AGUARDANDO. O resultado (mensagem para o usuário) volta pelo callback.
+    fun convidarPorEmail(evento: Evento, email: String, onResult: (Boolean, String) -> Unit) {
+        val uid = auth.currentUser?.uid ?: throw RuntimeException("User not logged in!")
+        if (evento.proprietario?.id != uid) {
+            onResult(false, "Só o dono do encontro pode convidar")
+            return
+        }
+        val chave = email.trim().lowercase()
+        if (chave.isEmpty()) return
+        db.collection("emails").document(chave).get()
+            .addOnSuccessListener { doc ->
+                val convidado = doc.toObject(FBEmail::class.java)
+                val convidadoUid = convidado?.uid
+                when {
+                    convidadoUid == null ->
+                        onResult(false, "Nenhum usuário cadastrado com $chave")
+                    convidadoUid == uid ->
+                        onResult(false, "Você já é o dono do encontro")
+                    evento.convidados.orEmpty().any { it.usuario.id == convidadoUid } ->
+                        onResult(false, "${convidado.nome ?: chave} já foi convidado")
+                    else -> db.collection("eventos").document(evento.id).update(
+                        "membrosUids", FieldValue.arrayUnion(convidadoUid),
+                        "convidados.$convidadoUid", mapOf(
+                            "nome" to convidado.nome,
+                            "status" to Status.AGUARDANDO.name
+                        )
+                    ).addOnSuccessListener {
+                        onResult(true, "Convite enviado para ${convidado.nome ?: chave}!")
+                    }.addOnFailureListener {
+                        Log.w(TAG, "Erro ao convidar", it)
+                        onResult(false, "Erro ao convidar: ${it.localizedMessage}")
+                    }
+                }
+            }
+            .addOnFailureListener {
+                Log.w(TAG, "Erro ao buscar e-mail", it)
+                onResult(false, "Erro ao buscar e-mail: ${it.localizedMessage}")
+            }
     }
 
     // O Firestore gera o id do documento (devolvido para a tela poder selecionar o encontro);
