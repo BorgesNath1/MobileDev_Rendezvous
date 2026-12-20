@@ -28,24 +28,12 @@ class LembreteWorker(context: Context, params: WorkerParameters) : Worker(contex
         val nome = inputData.getString(NOME) ?: "Encontro"
         val hora = inputData.getString(HORA) ?: ""
 
-        val manager = applicationContext.getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(
-            NotificationChannel(CANAL_ID, "Lembretes de encontros", NotificationManager.IMPORTANCE_HIGH)
-        )
         // Reaproveita o link de convite: para quem já é membro, ele só abre os detalhes
-        val abrir = PendingIntent.getActivity(
+        notificar(
             applicationContext, eventoId.hashCode(),
-            Intent(Intent.ACTION_VIEW, Uri.parse("rendezvous://cafe/$eventoId"), applicationContext, MainActivity::class.java),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            "$nome começa às $hora", "Abra para ver o local e quem já está a caminho",
+            Uri.parse("rendezvous://cafe/$eventoId")
         )
-        val notificacao = Notification.Builder(applicationContext, CANAL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("$nome começa às $hora")
-            .setContentText("Abra para ver o local e quem já está a caminho")
-            .setContentIntent(abrir)
-            .setAutoCancel(true)
-            .build()
-        manager.notify(eventoId.hashCode(), notificacao)
         return Result.success()
     }
 
@@ -54,6 +42,30 @@ class LembreteWorker(context: Context, params: WorkerParameters) : Worker(contex
         const val NOME = "nome"
         const val HORA = "hora"
         private const val CANAL_ID = "lembretes"
+
+        // link = null abre o app na tela inicial
+        fun notificar(context: Context, id: Int, titulo: String, texto: String, link: Uri?) {
+            val permitido = ContextCompat.checkSelfPermission(
+                context, Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!permitido) return
+            val manager = context.getSystemService(NotificationManager::class.java)
+            manager.createNotificationChannel(
+                NotificationChannel(CANAL_ID, "Lembretes e avisos", NotificationManager.IMPORTANCE_HIGH)
+            )
+            val intent = if (link != null) Intent(Intent.ACTION_VIEW, link, context, MainActivity::class.java)
+                else Intent(context, MainActivity::class.java)
+            val abrir = PendingIntent.getActivity(
+                context, id, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            )
+            manager.notify(id, Notification.Builder(context, CANAL_ID)
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setContentTitle(titulo)
+                .setContentText(texto)
+                .setContentIntent(abrir)
+                .setAutoCancel(true)
+                .build())
+        }
     }
 }
 

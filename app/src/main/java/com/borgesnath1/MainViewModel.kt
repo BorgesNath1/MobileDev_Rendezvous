@@ -44,6 +44,14 @@ class MainViewModel(private val db: FBDatabase, private val lembretes: Lembretes
         get() = _localizacoes
     private var localizacoesReg: ListenerRegistration? = null
 
+    // Amigos e pedidos de amizade recebidos (users/{uid}/amigos e /pedidos)
+    private val _amigos = mutableStateListOf<Usuario>()
+    val amigos: List<Usuario>
+        get() = _amigos
+    private val _pedidosDeAmizade = mutableStateListOf<Usuario>()
+    val pedidosDeAmizade: List<Usuario>
+        get() = _pedidosDeAmizade
+
     init {
         db.setListener(this)
     }
@@ -76,6 +84,8 @@ class MainViewModel(private val db: FBDatabase, private val lembretes: Lembretes
         _eventoSelecionadoId.value = null
         ouvirLocalizacoes(null)
         lembretes.cancelarTodos()
+        _amigos.clear()
+        _pedidosDeAmizade.clear()
     }
 
     // A cada encontro que chega ou muda, (re)agenda o lembrete e o fim do compartilhamento
@@ -92,6 +102,44 @@ class MainViewModel(private val db: FBDatabase, private val lembretes: Lembretes
     override fun onEventoRemoved(evento: Evento) {
         _eventos.remove(evento.id)
         lembretes.cancelar(evento.id)
+    }
+
+    override fun onAmigosChanged(amigos: List<Usuario>) {
+        _amigos.clear()
+        _amigos.addAll(amigos)
+    }
+
+    override fun onPedidosChanged(pedidos: List<Usuario>, novos: List<Usuario>) {
+        _pedidosDeAmizade.clear()
+        _pedidosDeAmizade.addAll(pedidos)
+        novos.forEach { lembretes.avisarPedidoDeAmizade(it.nome) }
+    }
+
+    // ---- Amigos ----
+    fun pedirAmizade(email: String, onResult: (Boolean, String) -> Unit = { _, _ -> }) {
+        val eu = user ?: return
+        db.pedirAmizade(email, eu, amigos, onResult)
+    }
+
+    fun aceitarAmizade(pedido: Usuario, onResult: (Boolean, String) -> Unit = { _, _ -> }) {
+        val eu = user ?: return
+        db.aceitarAmizade(pedido, eu, onResult)
+    }
+
+    fun recusarAmizade(pedido: Usuario) {
+        db.recusarAmizade(pedido)
+    }
+
+    fun removerAmigo(amigo: Usuario) {
+        db.removerAmigo(amigo)
+    }
+
+    // Só o dono convida; amigos que já estão no encontro ficam de fora
+    fun amigosParaConvidar(evento: Evento): List<Usuario> =
+        amigos.filter { amigo -> evento.convidados.orEmpty().none { it.usuario.id == amigo.id } }
+
+    fun convidarAmigo(evento: Evento, amigo: Usuario, onResult: (Boolean, String) -> Unit = { _, _ -> }) {
+        db.convidarAmigo(evento, amigo, onResult)
     }
 
     fun atualizarPerfil(nome: String, sobre: String) {
