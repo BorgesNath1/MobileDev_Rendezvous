@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK
 import android.content.Intent.FLAG_ACTIVITY_NEW_TASK
 import android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP
+import com.borgesnath1.localizacao.Compartilhamento
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 
@@ -28,6 +29,7 @@ class RendezvousApp : Application() {
     }
 
     private fun goToLogin() {
+        Compartilhamento.pararTudo(this)
         this.startActivity( Intent(this, LoginActivity::class.java).setFlags(FLAGS) )
     }
 }

@@ -6,6 +6,17 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.key
+import com.borgesnath1.localizacao.Compartilhamento
+import com.google.android.gms.maps.model.BitmapDescriptorFactory
+import com.google.maps.android.compose.rememberUpdatedMarkerState
+import java.time.Duration
+import java.time.Instant
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -61,7 +72,6 @@ import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.Marker
-import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.rememberCameraPositionState
 import java.time.format.DateTimeFormatter
 
@@ -102,13 +112,33 @@ fun DetalhesEventoPage(
         position = CameraPosition.fromLatLngZoom(coordenadaEvento, 14f)
     }
 
-    val hasLocationPermission by remember {
+    var hasLocationPermission by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(
                 context,
                 android.Manifest.permission.ACCESS_FINE_LOCATION
             ) == PackageManager.PERMISSION_GRANTED
         )
+    }
+
+    // Localização ao vivo: ouve as posições dos membros enquanto os detalhes estão abertos
+    DisposableEffect(evento.id) {
+        viewModel.ouvirLocalizacoes(evento.id)
+        onDispose { viewModel.ouvirLocalizacoes(null) }
+    }
+    var compartilhando by remember(evento.id) {
+        mutableStateOf(evento.id in Compartilhamento.ativos(context))
+    }
+    val pedirPermissoes = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { resultado ->
+        hasLocationPermission = resultado[android.Manifest.permission.ACCESS_FINE_LOCATION] == true
+        if (hasLocationPermission) {
+            Compartilhamento.ativar(context, evento.id, viewModel.user?.nome ?: "")
+            compartilhando = true
+        } else {
+            Toast.makeText(activity, "Sem permissão de localização", Toast.LENGTH_SHORT).show()
+        }
     }
 
     Column(
@@ -273,11 +303,57 @@ fun DetalhesEventoPage(
                     zoomControlsEnabled = true)
             ) {
                 Marker(
-                    state = MarkerState (position = coordenadaEvento),
+                    state = rememberUpdatedMarkerState(position = coordenadaEvento),
                     title = evento.nome,
                     snippet = evento.descricao ?: "Local do Café"
                 )
+                // Onde cada membro está (quem compartilhou)
+                viewModel.localizacoes.forEach { membro ->
+                    key(membro.uid) {
+                        Marker(
+                            state = rememberUpdatedMarkerState(position = membro.posicao),
+                            title = membro.nome,
+                            snippet = tempoDesde(membro.atualizadoEm),
+                            icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE)
+                        )
+                    }
+                }
             }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Compartilhar minha localização",
+                    fontWeight = FontWeight.Bold,
+                    color = TextWhite
+                )
+                Text(
+                    text = if (compartilhando) "Os membros veem onde você está, mesmo com o app fechado"
+                        else "${viewModel.localizacoes.size} compartilhando agora",
+                    fontSize = 12.sp,
+                    color = TextGray
+                )
+            }
+            Switch(
+                checked = compartilhando,
+                onCheckedChange = { ligar ->
+                    if (ligar) {
+                        pedirPermissoes.launch(arrayOf(
+                            android.Manifest.permission.ACCESS_FINE_LOCATION,
+                            android.Manifest.permission.ACCESS_COARSE_LOCATION,
+                            android.Manifest.permission.POST_NOTIFICATIONS
+                        ))
+                    } else {
+                        Compartilhamento.desativar(context, evento.id)
+                        compartilhando = false
+                    }
+                },
+                colors = SwitchDefaults.colors(checkedTrackColor = GoldPrimary)
+            )
         }
 
         Card(
@@ -462,5 +538,16 @@ private fun InfoRow(label: String, valor: String) {
             fontSize = 15.sp,
             color = TextWhite,
             fontWeight = FontWeight.SemiBold)
+    }
+}
+
+// "agora", "há 5 min", "há 2 h"
+private fun tempoDesde(instante: Instant?): String {
+    if (instante == null) return ""
+    val minutos = Duration.between(instante, Instant.now()).toMinutes()
+    return when {
+        minutos < 1 -> "agora"
+        minutos < 60 -> "há $minutos min"
+        else -> "há ${minutos / 60} h"
     }
 }

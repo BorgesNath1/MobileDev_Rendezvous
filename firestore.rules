@@ -49,6 +49,17 @@ service cloud.firestore {
       );
 
       allow delete: if logado() && resource.data.donoUid == request.auth.uid;
+
+      // Localização ao vivo: membros do encontro veem a de todos;
+      // cada um só grava a própria (e pode apagá-la mesmo se sair do encontro)
+      match /localizacoes/{userId} {
+        function membro() {
+          return request.auth.uid in get(/databases/$(database)/documents/eventos/$(eventoId)).data.membrosUids;
+        }
+        allow read: if logado() && membro();
+        allow create, update: if logado() && request.auth.uid == userId && membro();
+        allow delete: if logado() && request.auth.uid == userId;
+      }
     }
   }
 }

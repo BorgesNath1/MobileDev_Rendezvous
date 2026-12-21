@@ -1,16 +1,20 @@
 package com.borgesnath1
 
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.borgesnath1.db.fb.FBDatabase
+import com.borgesnath1.db.fb.FBLocalizacoes
 import com.borgesnath1.db.fb.toFBEvento
 import com.borgesnath1.enums.Status
 import com.borgesnath1.model.Convidado
 import com.borgesnath1.model.Evento
+import com.borgesnath1.model.LocalizacaoMembro
 import com.borgesnath1.model.Usuario
 import com.google.android.gms.maps.model.LatLng
+import com.google.firebase.firestore.ListenerRegistration
 import java.time.LocalDateTime
 
 class MainViewModel(private val db: FBDatabase) : ViewModel(), FBDatabase.Listener {
@@ -33,8 +37,30 @@ class MainViewModel(private val db: FBDatabase) : ViewModel(), FBDatabase.Listen
     val eventos : List<Evento>
         get() = _eventos.values.sortedBy { it.data }
 
+    // Localização ao vivo dos membros do encontro aberto nos detalhes
+    private val _localizacoes = mutableStateListOf<LocalizacaoMembro>()
+    val localizacoes: List<LocalizacaoMembro>
+        get() = _localizacoes
+    private var localizacoesReg: ListenerRegistration? = null
+
     init {
         db.setListener(this)
+    }
+
+    // Chamado pela tela de detalhes ao abrir um encontro (null ao sair)
+    fun ouvirLocalizacoes(eventoId: String?) {
+        localizacoesReg?.remove()
+        localizacoesReg = null
+        _localizacoes.clear()
+        if (eventoId == null) return
+        localizacoesReg = FBLocalizacoes.ouvir(eventoId) {
+            _localizacoes.clear()
+            _localizacoes.addAll(it)
+        }
+    }
+
+    override fun onCleared() {
+        localizacoesReg?.remove()
     }
 
     override fun onUserLoaded(user: Usuario) {
@@ -45,6 +71,7 @@ class MainViewModel(private val db: FBDatabase) : ViewModel(), FBDatabase.Listen
         _user.value = null
         _eventos.clear()
         _eventoSelecionadoId.value = null
+        ouvirLocalizacoes(null)
     }
 
     override fun onEventoAdded(evento: Evento) {
