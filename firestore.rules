@@ -9,6 +9,29 @@ service cloud.firestore {
     // Perfil: só o próprio usuário lê e escreve
     match /users/{userId} {
       allow read, write: if logado() && request.auth.uid == userId;
+
+      // Pedidos de amizade recebidos: users/{userId}/pedidos/{deUid}.
+      // Quem pede grava com o próprio uid; o dono da lista lê e aceita/recusa;
+      // quem pediu pode cancelar.
+      match /pedidos/{deUid} {
+        allow read: if logado() && request.auth.uid == userId;
+        allow create, update: if logado() && request.auth.uid == deUid && deUid != userId
+          && !exists(/databases/$(database)/documents/users/$(userId)/amigos/$(deUid));
+        allow delete: if logado() && (request.auth.uid == userId || request.auth.uid == deUid);
+      }
+
+      // Amigos: só nasce de um pedido pendente entre os dois (quem aceita grava
+      // nas duas listas); qualquer um dos dois pode desfazer.
+      match /amigos/{amigoUid} {
+        allow read: if logado() && request.auth.uid == userId;
+        allow create, update: if logado() && (
+          (request.auth.uid == userId
+            && exists(/databases/$(database)/documents/users/$(userId)/pedidos/$(amigoUid)))
+          || (request.auth.uid == amigoUid
+            && exists(/databases/$(database)/documents/users/$(amigoUid)/pedidos/$(userId)))
+        );
+        allow delete: if logado() && (request.auth.uid == userId || request.auth.uid == amigoUid);
+      }
     }
 
     // Índice de e-mail: qualquer logado consulta um e-mail específico (get, sem listar);

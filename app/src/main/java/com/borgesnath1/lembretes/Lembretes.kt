@@ -18,7 +18,16 @@ import java.util.concurrent.TimeUnit
 // Usa WorkManager, que sobrevive a o app ser fechado e ao celular reiniciar.
 // Os nomes únicos por encontro fazem reagendar substituir o anterior (ex.: mudou o horário).
 class Lembretes(context: Context) {
-    private val workManager = WorkManager.getInstance(context.applicationContext)
+    private val appContext = context.applicationContext
+    private val workManager = WorkManager.getInstance(appContext)
+
+    // Pedido de amizade chegou: notificação local (com o app aberto ou em segundo plano)
+    fun avisarPedidoDeAmizade(nome: String) {
+        LembreteWorker.notificar(
+            appContext, "amizade_$nome".hashCode(),
+            "$nome quer ser seu amigo", "Abra o app para aceitar ou recusar", null
+        )
+    }
 
     fun agendar(evento: Evento, uidUsuario: String?) {
         val recusou = evento.status == Status.RECUSADO ||
