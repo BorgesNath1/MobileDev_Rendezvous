@@ -101,7 +101,11 @@ class MainActivity : ComponentActivity() {
                             BottomNavItem.CriarEventoButton,
                             BottomNavItem.Perfil
                         )
-                        BottomNavBar(navController = navController, items = items)
+                        BottomNavBar(
+                            navController = navController,
+                            items = items,
+                            pedidosPendentes = viewModel.pedidosDeAmizade.size
+                        )
                     }
                 ) { innerPadding ->
                     Box(modifier = Modifier.padding(innerPadding)) {
