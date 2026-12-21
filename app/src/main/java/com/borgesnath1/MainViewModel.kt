@@ -86,9 +86,17 @@ class MainViewModel(private val db: FBDatabase) : ViewModel(), FBDatabase.Listen
         db.atualizarStatus(evento, novoStatus)
     }
 
-    // Convites (por código/link e pela lista de contatos) entram no PR feat/convites
-    @Suppress("UNUSED_PARAMETER")
-    fun adicionarConvidado(evento: Evento, nomeOuEmail: String) {
+    // Link de convite: entra no encontro e já deixa ele selecionado para abrir os detalhes
+    fun entrarPorLink(eventoId: String, onResult: (Boolean, String) -> Unit) {
+        val nome = user?.nome ?: ""
+        db.entrarPorLink(eventoId, nome) { ok, mensagem ->
+            if (ok) _eventoSelecionadoId.value = eventoId
+            onResult(ok, mensagem)
+        }
+    }
+
+    fun adicionarConvidado(evento: Evento, email: String, onResult: (Boolean, String) -> Unit = { _, _ -> }) {
+        db.convidarPorEmail(evento, email, onResult)
     }
 
     fun atualizarLocalizacao(evento: Evento, novaLocalizacao: LatLng) {

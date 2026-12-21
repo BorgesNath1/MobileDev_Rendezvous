@@ -11,6 +11,17 @@ service cloud.firestore {
       allow read, write: if logado() && request.auth.uid == userId;
     }
 
+    // Índice de e-mail: qualquer logado consulta um e-mail específico (get, sem listar);
+    // cada um só grava o próprio e-mail apontando para o próprio uid
+    match /emails/{email} {
+      allow get: if logado();
+      allow create, update: if logado()
+        && request.auth.token.email != null
+        && email == request.auth.token.email.lower()
+        && request.resource.data.uid == request.auth.uid;
+      allow delete: if logado() && resource.data.uid == request.auth.uid;
+    }
+
     // Encontros: só quem está em membrosUids (dono + convidados) enxerga
     match /eventos/{eventoId} {
       allow read: if logado() && request.auth.uid in resource.data.membrosUids;
@@ -29,6 +40,12 @@ service cloud.firestore {
         || (request.auth.uid in resource.data.membrosUids
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['convidados', 'status'])
           && request.resource.data.convidados.diff(resource.data.convidados).affectedKeys().hasOnly([request.auth.uid]))
+        // Link de convite: quem não é membro só pode se incluir, como AGUARDANDO
+        || (!(request.auth.uid in resource.data.membrosUids)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['membrosUids', 'convidados'])
+          && request.resource.data.membrosUids == resource.data.membrosUids.concat([request.auth.uid])
+          && request.resource.data.convidados.diff(resource.data.convidados).affectedKeys().hasOnly([request.auth.uid])
+          && request.resource.data.convidados[request.auth.uid].status == 'AGUARDANDO')
       );
 
       allow delete: if logado() && resource.data.donoUid == request.auth.uid;
