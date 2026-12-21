@@ -37,6 +37,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.borgesnath1.MainViewModel
@@ -205,10 +206,19 @@ fun HomePage(
                         color = TextWhite
                     )
                     Text(
-                        text = proximoEvento.descricao ?: "",
+                        text = "📍 ${proximoEvento.local?.takeIf { it.isNotBlank() } ?: "Local marcado no mapa"}",
                         fontSize = 13.sp,
                         color = GoldPrimary
                     )
+                    if (!proximoEvento.descricao.isNullOrBlank()) {
+                        Text(
+                            text = proximoEvento.descricao,
+                            fontSize = 12.sp,
+                            color = TextGray,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
         }
@@ -337,10 +347,19 @@ fun EventoItem(
                         color = TextGray
                     )
                     Text(
-                        text = "📍 ${evento.descricao ?: "Local a definir"}",
+                        text = "📍 ${evento.local?.takeIf { it.isNotBlank() } ?: "Local marcado no mapa"}",
                         fontSize = 13.sp,
                         color = GoldPrimary
                     )
+                    if (!evento.descricao.isNullOrBlank()) {
+                        Text(
+                            text = evento.descricao,
+                            fontSize = 12.sp,
+                            color = TextGray,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
                 if (isProprietario) {
                     IconButton(onClick = onClose){

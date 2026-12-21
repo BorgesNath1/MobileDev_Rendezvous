@@ -19,6 +19,7 @@ class FBConvidado {
 // Formato do documento eventos/{id} no Firestore
 class FBEvento {
     var nome : String? = null
+    var local : String? = null
     var descricao : String? = null
     var data : Timestamp? = null
     var lat : Double? = null
@@ -40,6 +41,7 @@ class FBEvento {
             id = id,
             nome = nome ?: "",
             data = dataLocal,
+            local = local,
             descricao = descricao,
             localizacao = latlng,
             status = status.toStatus(),
@@ -58,6 +60,7 @@ class FBEvento {
 fun Evento.toFBEvento() : FBEvento {
     val fbEvento = FBEvento()
     fbEvento.nome = this.nome
+    fbEvento.local = this.local
     fbEvento.descricao = this.descricao
     fbEvento.data = Timestamp(Date.from(this.data.atZone(ZoneId.systemDefault()).toInstant()))
     fbEvento.lat = this.localizacao?.latitude

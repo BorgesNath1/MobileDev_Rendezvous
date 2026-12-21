@@ -151,12 +151,22 @@ class MainViewModel(private val db: FBDatabase, private val lembretes: Lembretes
         db.remove(evento)
     }
 
-    fun add (nome: String, data: LocalDateTime, descricao:String, localizacao: LatLng, status: Status, proprietario: Usuario, convidados: List<Convidado>){
+    fun add (
+        nome: String,
+        data: LocalDateTime,
+        local: String,
+        descricao: String,
+        localizacao: LatLng,
+        status: Status,
+        proprietario: Usuario,
+        convidados: List<Convidado>
+    ){
         val novoEvento = Evento(
             id = "",
             nome = nome,
             data = data,
-            descricao = descricao,
+            local = local.ifBlank { null },
+            descricao = descricao.ifBlank { null },
             localizacao = localizacao,
             status = status,
             proprietario = proprietario,

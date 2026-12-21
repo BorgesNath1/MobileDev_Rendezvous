@@ -8,6 +8,7 @@ data class Evento (
     val id: String,   // id do documento no Firestore (eventos/{id})
     val nome: String,
     val data: LocalDateTime,
+    val local: String? = null,
     val descricao: String? = null,
     val localizacao: LatLng? = null,
     val status: Status? = Status.AGUARDANDO,

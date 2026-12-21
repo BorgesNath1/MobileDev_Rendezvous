@@ -271,7 +271,14 @@ fun DetalhesEventoPage(
                 HorizontalDivider(color = BorderSubtle)
                 InfoRow(
                     label = "📍  LOCAL",
-                    valor = evento.descricao ?: "Café Bom Dia, Pinheiros")
+                    valor = evento.local?.takeIf { it.isNotBlank() } ?: "Local marcado no mapa")
+                if (!evento.descricao.isNullOrBlank()) {
+                    HorizontalDivider(color = BorderSubtle)
+                    InfoRow(
+                        label = "📝  DESCRIÇÃO",
+                        valor = evento.descricao
+                    )
+                }
             }
         }
 
@@ -308,7 +315,7 @@ fun DetalhesEventoPage(
                 Marker(
                     state = rememberUpdatedMarkerState(position = coordenadaEvento),
                     title = evento.nome,
-                    snippet = evento.descricao ?: "Local do Café"
+                    snippet = evento.local?.takeIf { it.isNotBlank() } ?: "Local do Café"
                 )
                 // Onde cada membro está (quem compartilhou)
                 viewModel.localizacoes.forEach { membro ->
