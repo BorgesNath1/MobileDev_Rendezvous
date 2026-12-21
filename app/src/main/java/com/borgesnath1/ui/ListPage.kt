@@ -110,7 +110,7 @@ fun ListPage(
                 items = eventosFiltrados,
                 key = { evento -> evento.id }
             ) { evento ->
-                val isProprietario = viewModel.user?.id != null && evento.proprietario?.id == viewModel.user?.id // valida o user
+                val isProprietario = viewModel.user?.id != null && evento.proprietario?.id == viewModel.user?.id
 
                 EventoItem(
                     evento = evento,

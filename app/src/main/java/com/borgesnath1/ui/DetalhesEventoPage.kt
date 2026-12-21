@@ -107,6 +107,12 @@ fun DetalhesEventoPage(
     val dataFormatada = evento.data.format(DateTimeFormatter.ofPattern("dd MMM yyyy"))
     val horaFormatada = evento.data.format(DateTimeFormatter.ofPattern("HH:mm"))
     val coordenadaEvento = evento.localizacao ?: LatLng(-8.0522, -34.8951)
+    val isProprietario = viewModel.user?.id != null && evento.proprietario?.id == viewModel.user?.id
+    val meuStatus = if (isProprietario) {
+        evento.status ?: Status.AGUARDANDO
+    } else {
+        evento.convidados?.find { it.usuario.id == viewModel.user?.id }?.status ?: Status.AGUARDANDO
+    }
 
     val camPosState = rememberCameraPositionState {
         position = CameraPosition.fromLatLngZoom(coordenadaEvento, 14f)
@@ -200,7 +206,7 @@ fun DetalhesEventoPage(
         ) {
             PresencaButton(
                 texto = "✓ Confirmado",
-                selecionado = evento.status == Status.CONFIRMADO,
+                selecionado = meuStatus == Status.CONFIRMADO,
                 corDestaque = StatusConfirmedGreen,
                 onClick = {
                     viewModel.atualizarStatus(evento, Status.CONFIRMADO)
@@ -213,7 +219,7 @@ fun DetalhesEventoPage(
             )
             PresencaButton(
                 texto = "? Pendente",
-                selecionado = evento.status == Status.AGUARDANDO,
+                selecionado = meuStatus == Status.AGUARDANDO,
                 corDestaque = GoldPrimary,
                 onClick = {
                     viewModel.atualizarStatus(evento, Status.AGUARDANDO)
@@ -226,7 +232,7 @@ fun DetalhesEventoPage(
             )
             PresencaButton(
                 texto = "✕ Recusar",
-                selecionado = evento.status == Status.RECUSADO,
+                selecionado = meuStatus == Status.RECUSADO,
                 corDestaque = StatusRefusedRed,
                 onClick = {
                     viewModel.atualizarStatus(evento, Status.RECUSADO)
@@ -286,10 +292,7 @@ fun DetalhesEventoPage(
                 modifier = Modifier.fillMaxSize(),
                 cameraPositionState = camPosState,
                 onMapClick = { novaCoordenada ->
-                    if (viewModel.user?.id != null
-                        && evento.proprietario?.id
-                        == viewModel.user?.id)
-                    {
+                    if (isProprietario) {
                         viewModel.atualizarLocalizacao(evento, novaCoordenada)
                         Toast.makeText(
                             activity,
@@ -476,6 +479,12 @@ fun DetalhesEventoPage(
                             color = TextWhite,
                             fontWeight = FontWeight.Medium
                         )
+                        val (textoStatus, corStatus) = when (convidado.status) {
+                            Status.CONFIRMADO -> "Confirmado" to GoldPrimary
+                            Status.RECUSADO -> "Recusado" to StatusRefusedRed
+                            Status.CANCELADO -> "Cancelado" to StatusRefusedRed
+                            else -> "Pendente" to TextGray
+                        }
                         Box(
                             modifier = Modifier
                                 .background(
@@ -484,9 +493,9 @@ fun DetalhesEventoPage(
                                 .padding(horizontal = 10.dp, vertical = 4.dp)
                         ) {
                             Text(
-                                text = if (convidado.status == Status.CONFIRMADO) "Confirmado" else "Pendente",
+                                text = textoStatus,
                                 fontSize = 11.sp,
-                                color = if (convidado.status == Status.CONFIRMADO) GoldPrimary else TextGray
+                                color = corStatus
                             )
                         }
                     }

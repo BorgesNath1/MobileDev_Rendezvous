@@ -3,28 +3,28 @@ package com.borgesnath1.ui
 import android.app.Activity
 import android.widget.Toast
 import androidx.activity.compose.LocalActivity
-import androidx.compose.foundation.clickable // <- alterado aqui
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row // <- alterado aqui
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog // <- alterado aqui
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.DatePicker // <- alterado aqui
-import androidx.compose.material3.DatePickerDialog // <- alterado aqui
-import androidx.compose.material3.ExperimentalMaterial3Api // <- alterado aqui
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults // <- alterado aqui
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton // <- alterado aqui
-import androidx.compose.material3.TimePicker // <- alterado aqui
-import androidx.compose.material3.rememberDatePickerState // <- alterado aqui
-import androidx.compose.material3.rememberTimePickerState // <- alterado aqui
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,12 +43,12 @@ import com.borgesnath1.ui.theme.GoldPrimary
 import com.borgesnath1.ui.theme.TextGray
 import com.borgesnath1.ui.theme.TextWhite
 import com.google.android.gms.maps.model.LatLng
-import java.time.Instant // <- alterado aqui
-import java.time.LocalDate // <- alterado aqui
+import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.LocalTime // <- alterado aqui
-import java.time.ZoneOffset // <- alterado aqui
-import java.time.format.DateTimeFormatter // <- alterado aqui
+import java.time.LocalTime
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,8 +60,8 @@ fun CriaEvento(
     val activity = LocalActivity.current as Activity
 
     var nomeEncontro by rememberSaveable { mutableStateOf("") }
-    var dataSelecionada by rememberSaveable { mutableStateOf(LocalDate.now().plusDays(2)) } // data placeholder
-    var horaSelecionada by rememberSaveable { mutableStateOf(LocalTime.of(9, 0)) } // hora placeholder
+    var dataSelecionada by rememberSaveable { mutableStateOf(LocalDate.now().plusDays(2)) }
+    var horaSelecionada by rememberSaveable { mutableStateOf(LocalTime.of(9, 0)) }
     var mostrarModalData by rememberSaveable { mutableStateOf(false) }
     var mostrarModalHora by rememberSaveable { mutableStateOf(false) }
     var localCafe by rememberSaveable { mutableStateOf("") }
@@ -97,7 +97,7 @@ fun CriaEvento(
             placeholder = { Text("Ex: Café da manhã na Figueira", color = TextGray) },
             modifier = Modifier.fillMaxWidth()
         )
-        // alterado pra remover o placeholder
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -200,7 +200,7 @@ fun CriaEvento(
                 }
                 viewModel.add(
                     nome = nomeEncontro,
-                    data = LocalDateTime.of(dataSelecionada, horaSelecionada), //removido o placeholder
+                    data = LocalDateTime.of(dataSelecionada, horaSelecionada),
                     descricao = descFinal,
                     localizacao = LatLng(-8.0522, -34.8951),
                     status = Status.CONFIRMADO,
