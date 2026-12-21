@@ -1,11 +1,15 @@
 package com.borgesnath1
 
 import android.content.Context
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.core.content.ContextCompat
+import com.borgesnath1.lembretes.Lembretes
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -61,13 +65,19 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         guardarConvite(intent)
         carregarConvite()
+        // Lembretes de encontros chegam como notificação
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
+        }
         enableEdgeToEdge()
         setContent {
             val navController = rememberNavController()
             val currentRout = navController.currentBackStackEntryAsState()
             val fbDB = remember { FBDatabase() }
+            val lembretes = remember { Lembretes(applicationContext) }
             val viewModel: MainViewModel = viewModel(
-                factory = MainViewModelFactory(fbDB)
+                factory = MainViewModelFactory(fbDB, lembretes)
             )
 
             val eventoConvite = convitePendente.value
