@@ -115,10 +115,15 @@ class FBDatabase {
         db.collection("users").document(uid).set(user)
     }
 
-    fun atualizarPerfil(nome: String, sobre: String) {
+    fun atualizarPerfil(nome: String, sobre: String, onResult: (Boolean, String) -> Unit = { _, _ -> }) {
         if (auth.currentUser == null) throw RuntimeException("User not logged in!")
         val uid = auth.currentUser!!.uid
         db.collection("users").document(uid).update("nome", nome, "sobre", sobre)
+            .addOnSuccessListener { onResult(true, "Perfil atualizado!") }
+            .addOnFailureListener {
+                Log.w(TAG, "Erro ao atualizar perfil", it)
+                onResult(false, "Não foi possível salvar o perfil. Tente de novo")
+            }
     }
 
     // emails/{email} -> { uid, nome }: permite achar alguém pelo e-mail sem abrir
@@ -149,7 +154,7 @@ class FBDatabase {
                     onResult(true, "Você entrou no encontro!")
                 }.addOnFailureListener { ex ->
                     Log.w(TAG, "Erro ao entrar pelo link", ex)
-                    onResult(false, "Convite inválido ou expirado")
+                    onResult(false, "Convite inválido")
                 }
             }
     }

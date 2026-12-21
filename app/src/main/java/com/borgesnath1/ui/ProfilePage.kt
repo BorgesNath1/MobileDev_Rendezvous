@@ -114,8 +114,9 @@ fun ProfilePage(modifier : Modifier = Modifier.Companion,
             ) {
                 Button(
                     onClick = {
-                        viewModel.atualizarPerfil(nome, sobre)
-                        Toast.makeText(activity, "Perfil atualizado!", Toast.LENGTH_SHORT).show()
+                        viewModel.atualizarPerfil(nome, sobre) { _, mensagem ->
+                            Toast.makeText(activity, mensagem, Toast.LENGTH_SHORT).show()
+                        }
                     },
                     modifier = Modifier.weight(1f)
                 ) {
