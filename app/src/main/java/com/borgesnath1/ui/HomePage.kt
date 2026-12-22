@@ -225,7 +225,7 @@ fun HomePage(
             }
         } else {
             Text(
-                text = "Nenhum encontro marcado",
+                text = "Nenhum encontro pela frente",
                 fontSize = 14.sp,
                 color = TextGray
             )
