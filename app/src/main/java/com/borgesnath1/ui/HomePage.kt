@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -22,7 +21,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.rounded.LocalCafe
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -39,6 +37,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.borgesnath1.MainViewModel
@@ -54,7 +53,9 @@ import com.borgesnath1.ui.theme.GoldPrimary
 import com.borgesnath1.ui.theme.TextDarkOnGold
 import com.borgesnath1.ui.theme.TextGray
 import com.borgesnath1.ui.theme.TextWhite
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 
 @Composable
 fun HomePage(
@@ -66,6 +67,10 @@ fun HomePage(
     val eventosList = viewModel.eventos
     val proximoEvento = eventosList.firstOrNull()
     val confirmadosCount = eventosList.count { it.status == Status.CONFIRMADO }
+    val diasRestantes = proximoEvento?.let {
+        val dias = ChronoUnit.DAYS.between(LocalDate.now(), it.data.toLocalDate()).coerceAtLeast(0)
+        "${dias}d"
+    } ?: "--"
 
     Column(
         modifier = modifier
@@ -118,7 +123,7 @@ fun HomePage(
                 legenda = "confirmados",
                 modifier = Modifier.weight(1f))
             ResumoCard(
-                valor = "3d",
+                valor = diasRestantes,
                 legenda = "dias restantes",
                 modifier = Modifier.weight(1f))
         }
@@ -201,10 +206,19 @@ fun HomePage(
                         color = TextWhite
                     )
                     Text(
-                        text = proximoEvento.descricao ?: "",
+                        text = "📍 ${proximoEvento.local?.takeIf { it.isNotBlank() } ?: "Local marcado no mapa"}",
                         fontSize = 13.sp,
                         color = GoldPrimary
                     )
+                    if (!proximoEvento.descricao.isNullOrBlank()) {
+                        Text(
+                            text = proximoEvento.descricao,
+                            fontSize = 12.sp,
+                            color = TextGray,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
         }
@@ -285,25 +299,6 @@ fun ResumoCard(valor: String, legenda: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun AcaoRapidaButton(texto: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    OutlinedButton(
-        onClick = onClick,
-        modifier = modifier.height(54.dp),
-        shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp,
-            BorderSubtle),
-        colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = DarkSurface,
-            contentColor = TextWhite
-        )
-    ) {
-        Text(text = texto,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium)
-    }
-}
-
-@Composable
 fun EventoItem(
     evento: Evento,
     isProprietario: Boolean,
@@ -352,10 +347,19 @@ fun EventoItem(
                         color = TextGray
                     )
                     Text(
-                        text = "📍 ${evento.descricao ?: "Local a definir"}",
+                        text = "📍 ${evento.local?.takeIf { it.isNotBlank() } ?: "Local marcado no mapa"}",
                         fontSize = 13.sp,
                         color = GoldPrimary
                     )
+                    if (!evento.descricao.isNullOrBlank()) {
+                        Text(
+                            text = evento.descricao,
+                            fontSize = 12.sp,
+                            color = TextGray,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
                 if (isProprietario) {
                     IconButton(onClick = onClose){

@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -51,6 +52,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -107,6 +109,12 @@ fun DetalhesEventoPage(
     val dataFormatada = evento.data.format(DateTimeFormatter.ofPattern("dd MMM yyyy"))
     val horaFormatada = evento.data.format(DateTimeFormatter.ofPattern("HH:mm"))
     val coordenadaEvento = evento.localizacao ?: LatLng(-8.0522, -34.8951)
+    val isProprietario = viewModel.user?.id != null && evento.proprietario?.id == viewModel.user?.id
+    val meuStatus = if (isProprietario) {
+        evento.status ?: Status.AGUARDANDO
+    } else {
+        evento.convidados?.find { it.usuario.id == viewModel.user?.id }?.status ?: Status.AGUARDANDO
+    }
 
     val camPosState = rememberCameraPositionState {
         position = CameraPosition.fromLatLngZoom(coordenadaEvento, 14f)
@@ -200,7 +208,7 @@ fun DetalhesEventoPage(
         ) {
             PresencaButton(
                 texto = "✓ Confirmado",
-                selecionado = evento.status == Status.CONFIRMADO,
+                selecionado = meuStatus == Status.CONFIRMADO,
                 corDestaque = StatusConfirmedGreen,
                 onClick = {
                     viewModel.atualizarStatus(evento, Status.CONFIRMADO)
@@ -213,7 +221,7 @@ fun DetalhesEventoPage(
             )
             PresencaButton(
                 texto = "? Pendente",
-                selecionado = evento.status == Status.AGUARDANDO,
+                selecionado = meuStatus == Status.AGUARDANDO,
                 corDestaque = GoldPrimary,
                 onClick = {
                     viewModel.atualizarStatus(evento, Status.AGUARDANDO)
@@ -226,7 +234,7 @@ fun DetalhesEventoPage(
             )
             PresencaButton(
                 texto = "✕ Recusar",
-                selecionado = evento.status == Status.RECUSADO,
+                selecionado = meuStatus == Status.RECUSADO,
                 corDestaque = StatusRefusedRed,
                 onClick = {
                     viewModel.atualizarStatus(evento, Status.RECUSADO)
@@ -265,7 +273,14 @@ fun DetalhesEventoPage(
                 HorizontalDivider(color = BorderSubtle)
                 InfoRow(
                     label = "📍  LOCAL",
-                    valor = evento.descricao ?: "Café Bom Dia, Pinheiros")
+                    valor = evento.local?.takeIf { it.isNotBlank() } ?: "Local marcado no mapa")
+                if (!evento.descricao.isNullOrBlank()) {
+                    HorizontalDivider(color = BorderSubtle)
+                    InfoRow(
+                        label = "📝  DESCRIÇÃO",
+                        valor = evento.descricao
+                    )
+                }
             }
         }
 
@@ -286,10 +301,7 @@ fun DetalhesEventoPage(
                 modifier = Modifier.fillMaxSize(),
                 cameraPositionState = camPosState,
                 onMapClick = { novaCoordenada ->
-                    if (viewModel.user?.id != null
-                        && evento.proprietario?.id
-                        == viewModel.user?.id)
-                    {
+                    if (isProprietario) {
                         viewModel.atualizarLocalizacao(evento, novaCoordenada)
                         Toast.makeText(
                             activity,
@@ -305,7 +317,7 @@ fun DetalhesEventoPage(
                 Marker(
                     state = rememberUpdatedMarkerState(position = coordenadaEvento),
                     title = evento.nome,
-                    snippet = evento.descricao ?: "Local do Café"
+                    snippet = evento.local?.takeIf { it.isNotBlank() } ?: "Local do Café"
                 )
                 // Onde cada membro está (quem compartilhou)
                 viewModel.localizacoes.forEach { membro ->
@@ -373,36 +385,95 @@ fun DetalhesEventoPage(
                     fontWeight = FontWeight.Bold,
                     color = TextWhite
                 )
-                Text(
-                    text = "CHAMAR POR E-MAIL",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = GoldPrimary
-                )
-                OutlinedTextField(
-                    value = emailConvidado,
-                    onValueChange = { emailConvidado = it },
-                    placeholder = {
-                        Text("convidado@email.com",
-                            color = TextGray) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Button(
-                    onClick = {
-                        viewModel.adicionarConvidado(evento, emailConvidado) { ok, mensagem ->
-                            Toast.makeText(activity, mensagem, Toast.LENGTH_SHORT).show()
-                            if (ok) emailConvidado = ""
-                        }
-                    },
-                    enabled = emailConvidado.isNotBlank(),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        "Enviar Convite",
-                        fontWeight = FontWeight.Bold)
-                }
 
-                HorizontalDivider(color = BorderSubtle)
+                if (isProprietario) {
+                    val amigosDisponiveis = viewModel.amigosParaConvidar(evento)
+                    if (amigosDisponiveis.isNotEmpty()) {
+                        Text(
+                            text = "DA SUA LISTA DE AMIGOS",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = GoldPrimary
+                        )
+                        amigosDisponiveis.forEach { amigo ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "👤  ${amigo.nome}",
+                                        fontSize = 14.sp,
+                                        color = TextWhite,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                    if (!amigo.email.isNullOrBlank()) {
+                                        Text(
+                                            text = amigo.email!!,
+                                            fontSize = 11.sp,
+                                            color = TextGray
+                                        )
+                                    }
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        viewModel.convidarAmigo(evento, amigo) { _, mensagem ->
+                                            Toast.makeText(activity, mensagem, Toast.LENGTH_SHORT).show()
+                                        }
+                                    },
+                                    border = BorderStroke(1.dp, GoldPrimary),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        containerColor = GoldBadgeBg,
+                                        contentColor = GoldPrimary
+                                    )
+                                ) {
+                                    Text("+ Convidar", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                        HorizontalDivider(color = BorderSubtle)
+                    } else if (viewModel.amigos.isEmpty()) {
+                        Text(
+                            text = "Adicione amigos na aba Meu Perfil para convidá-los com 1 toque.",
+                            fontSize = 11.sp,
+                            color = TextGray
+                        )
+                    }
+
+                    Text(
+                        text = "CHAMAR POR E-MAIL",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = GoldPrimary
+                    )
+                    OutlinedTextField(
+                        value = emailConvidado,
+                        onValueChange = { emailConvidado = it },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        placeholder = {
+                            Text("convidado@email.com",
+                                color = TextGray) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Button(
+                        onClick = {
+                            viewModel.adicionarConvidado(evento, emailConvidado) { ok, mensagem ->
+                                Toast.makeText(activity, mensagem, Toast.LENGTH_SHORT).show()
+                                if (ok) emailConvidado = ""
+                            }
+                        },
+                        enabled = emailConvidado.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            "Enviar Convite",
+                            fontWeight = FontWeight.Bold)
+                    }
+
+                    HorizontalDivider(color = BorderSubtle)
+                }
 
                 Text(
                     text = "LINK DE CONVITE",
@@ -476,6 +547,12 @@ fun DetalhesEventoPage(
                             color = TextWhite,
                             fontWeight = FontWeight.Medium
                         )
+                        val (textoStatus, corStatus) = when (convidado.status) {
+                            Status.CONFIRMADO -> "Confirmado" to GoldPrimary
+                            Status.RECUSADO -> "Recusado" to StatusRefusedRed
+                            Status.CANCELADO -> "Cancelado" to StatusRefusedRed
+                            else -> "Pendente" to TextGray
+                        }
                         Box(
                             modifier = Modifier
                                 .background(
@@ -484,9 +561,9 @@ fun DetalhesEventoPage(
                                 .padding(horizontal = 10.dp, vertical = 4.dp)
                         ) {
                             Text(
-                                text = if (convidado.status == Status.CONFIRMADO) "Confirmado" else "Pendente",
+                                text = textoStatus,
                                 fontSize = 11.sp,
-                                color = if (convidado.status == Status.CONFIRMADO) GoldPrimary else TextGray
+                                color = corStatus
                             )
                         }
                     }
