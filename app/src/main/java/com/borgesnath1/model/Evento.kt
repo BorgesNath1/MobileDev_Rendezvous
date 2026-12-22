@@ -2,6 +2,7 @@ package com.borgesnath1.model
 
 import com.borgesnath1.enums.Status
 import com.google.android.gms.maps.model.LatLng
+import java.time.Duration
 import java.time.LocalDateTime
 
 data class Evento (
@@ -15,3 +16,10 @@ data class Evento (
     val proprietario: Usuario?,
     val convidados: List<Convidado>?
 )
+
+// Até quanto tempo depois do horário o encontro ainda conta como acontecendo
+val DURACAO_ENCONTRO: Duration = Duration.ofHours(3)
+
+// O encontro mais perto de acontecer (ou acontecendo agora); null se todos já passaram
+fun List<Evento>.proximo(agora: LocalDateTime = LocalDateTime.now()): Evento? =
+    filter { it.data.plus(DURACAO_ENCONTRO).isAfter(agora) }.minByOrNull { it.data }

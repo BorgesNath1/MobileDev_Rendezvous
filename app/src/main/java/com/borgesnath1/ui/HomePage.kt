@@ -44,6 +44,7 @@ import com.borgesnath1.MainViewModel
 import com.borgesnath1.R
 import com.borgesnath1.enums.Status
 import com.borgesnath1.model.Evento
+import com.borgesnath1.model.proximo
 import com.borgesnath1.ui.theme.AppDimens
 import com.borgesnath1.ui.theme.BorderSubtle
 import com.borgesnath1.ui.theme.DarkSurface
@@ -65,7 +66,8 @@ fun HomePage(
     onNavigateToProfile: () -> Unit = {}
 ) {
     val eventosList = viewModel.eventos
-    val proximoEvento = eventosList.firstOrNull()
+    val proximoEvento = eventosList.proximo()
+    val outrosEventos = eventosList.filter { it.id != proximoEvento?.id }
     val confirmadosCount = eventosList.count { it.status == Status.CONFIRMADO }
     val diasRestantes = proximoEvento?.let {
         val dias = ChronoUnit.DAYS.between(LocalDate.now(), it.data.toLocalDate()).coerceAtLeast(0)
@@ -221,16 +223,22 @@ fun HomePage(
                     }
                 }
             }
+        } else {
+            Text(
+                text = "Nenhum encontro marcado",
+                fontSize = 14.sp,
+                color = TextGray
+            )
         }
 
-        if (eventosList.size > 1) {
+        if (outrosEventos.isNotEmpty()) {
             Text(
                 text = "OUTROS ENCONTROS",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = GoldPrimary
             )
-            eventosList.drop(1).forEach { evento ->
+            outrosEventos.forEach { evento ->
                 EventoItem(
                     evento = evento,
                     isProprietario = viewModel.user?.id != null

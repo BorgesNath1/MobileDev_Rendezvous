@@ -6,6 +6,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
 import com.borgesnath1.enums.Status
+import com.borgesnath1.model.DURACAO_ENCONTRO
 import com.borgesnath1.model.Evento
 import java.time.Duration
 import java.time.LocalDateTime
@@ -59,7 +60,7 @@ class Lembretes(context: Context) {
             workManager.cancelUniqueWork(nomeLembrete(evento.id))
         }
 
-        val fim = Duration.between(agora, evento.data.plus(DURACAO)).coerceAtLeast(Duration.ZERO)
+        val fim = Duration.between(agora, evento.data.plus(DURACAO_ENCONTRO)).coerceAtLeast(Duration.ZERO)
         workManager.enqueueUniqueWork(
             nomeFim(evento.id), ExistingWorkPolicy.REPLACE,
             OneTimeWorkRequestBuilder<FimEncontroWorker>()
@@ -83,7 +84,6 @@ class Lembretes(context: Context) {
     companion object {
         private const val TAG = "encontro"
         private val ANTECEDENCIA: Duration = Duration.ofHours(1)
-        private val DURACAO: Duration = Duration.ofHours(3)
         private fun nomeLembrete(id: String) = "lembrete_$id"
         private fun nomeFim(id: String) = "fim_$id"
     }
